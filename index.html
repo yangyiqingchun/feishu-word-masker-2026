@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>违禁词检测与打码工具</title>
+  <script async
+    src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+  <style>
+    :root {
+      --primary: #3370ff;
+      --primary-dark: #245bdb;
+      --primary-soft: #eaf1ff;
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --text: #1f2329;
+      --text-2: #646a73;
+      --text-3: #8f959e;
+      --line: #e5e6eb;
+      --danger: #f53f3f;
+      --danger-soft: #ffece8;
+      --ok: #00b42a;
+      --radius: 12px;
+      --shadow: 0 2px 12px rgba(31, 35, 41, .06);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 24px 20px 48px
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px
+    }
+
+    .logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      flex: 0 0 auto;
+      background: linear-gradient(135deg, #4a83ff, #245bdb);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(51, 112, 255, .28);
+    }
+
+    .logo svg {
+      width: 22px;
+      height: 22px
+    }
+
+    h1 {
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: .2px
+    }
+
+    .subtitle {
+      color: var(--text-3);
+      font-size: 12px;
+      margin-top: 1px
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .card-title .dot {
+      width: 3px;
+      height: 14px;
+      background: var(--primary);
+      border-radius: 2px
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--text-3);
+      font-weight: 400;
+      margin-left: auto
+    }
+
+    /* 词库选择 */
+    .cat-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px
+    }
+
+    .cat-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 12.5px;
+      user-select: none;
+      transition: .15s;
+      background: #fff;
+      color: var(--text-2);
+    }
+
+    .cat-chip:hover {
+      border-color: var(--primary);
+      color: var(--primary)
+    }
+
+    .cat-chip.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary)
+    }
+
+    .cat-chip input {
+      display: none
+    }
+
+    .cat-chip .cnt {
+      font-size: 11px;
+      color: var(--text-3);
+      background: rgba(0, 0, 0, .04);
+      padding: 0 6px;
+      border-radius: 9px
+    }
+
+    .cat-chip.active .cnt {
+      background: rgba(51, 112, 255, .12);
+      color: var(--primary)
+    }
+
+    /* 遮盖设置 */
+    .ctrl-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      align-items: flex-start
+    }
+
+    .ctrl-group {
+      min-width: 0
+    }
+
+    .ctrl-label {
+      font-size: 12px;
+      color: var(--text-2);
+      margin-bottom: 8px;
+      display: block
+    }
+
+    .style-opts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px
+    }
+
+    .style-btn {
+      padding: 7px 13px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      cursor: pointer;
+      font-size: 12.5px;
+      color: var(--text-2);
+      transition: .15s;
+    }
+
+    .style-btn:hover {
+      border-color: var(--primary)
+    }
+
+    .style-btn.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 500
+    }
+
+    .style-preview {
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      color: var(--text-3);
+      font-size: 11px;
+      margin-left: 2px
+    }
+
+    .symbol-input {
+      width: 90px;
+      padding: 7px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font-size: 13px;
+      outline: none;
+      transition: .15s;
+    }
+
+    .symbol-input:focus {
+      border-color: var(--primary)
+    }
+
+    /* 编辑区 */
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 210px;
+      resize: vertical;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 13px 14px;
+      font-size: 14px;
+      line-height: 1.8;
+      outline: none;
+      font-family: inherit;
+      color: var(--text);
+      transition: .15s;
+      background: #fcfcfd;
+    }
+
+    textarea:focus {
+      border-color: var(--primary);
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(51, 112, 255, .08)
+    }
+
+    #inputText {
+      min-height: 88px;
+      resize: none;
+      overflow: hidden;
+    }
+
+    .result-box {
+      min-height: 88px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 13px 14px;
+      font-size: 14px;
+      line-height: 1.8;
+      background: #fcfcfd;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--text);
+    }
+
+    .result-box.empty {
+      color: var(--text-3)
+    }
+
+    mark.hl {
+      border-radius: 3px;
+      padding: 1px 2px;
+      font-weight: 500
+    }
+
+    /* 统计条 */
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px
+    }
+
+    .stat {
+      flex: 1;
+      min-width: 120px;
+      background: #fafbfc;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .stat .num {
+      font-size: 24px;
+      font-weight: 600;
+      line-height: 1.2
+    }
+
+    .stat .label {
+      font-size: 12px;
+      color: var(--text-3);
+      margin-top: 2px
+    }
+
+    .stat.danger .num {
+      color: var(--danger)
+    }
+
+    /* 命中列表 */
+    .hit-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-height: 30px
+    }
+
+    .hit-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: #fafbfc;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12.5px;
+    }
+
+    .hit-tag .w {
+      font-weight: 600
+    }
+
+    .hit-tag .cat {
+      color: var(--text-3);
+      font-size: 11px
+    }
+
+    .hit-tag .times {
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-size: 11px;
+      padding: 0 6px;
+      border-radius: 9px;
+      font-weight: 500;
+    }
+
+    .empty-tip {
+      color: var(--ok);
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 6px
+    }
+
+    /* 操作按钮 */
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 4px
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 18px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      transition: .15s;
+      font-family: inherit;
+    }
+
+    .btn:hover {
+      border-color: var(--primary);
+      color: var(--primary)
+    }
+
+    .btn.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary)
+    }
+
+    .btn.primary:hover {
+      background: var(--primary-dark);
+      border-color: var(--primary-dark);
+      color: #fff
+    }
+
+    .btn svg {
+      width: 15px;
+      height: 15px
+    }
+
+    .btn:disabled {
+      opacity: .45;
+      cursor: not-allowed
+    }
+
+    /* 自定义词库 */
+    .custom-area {
+      display: flex;
+      gap: 10px
+    }
+
+    .custom-area textarea {
+      min-height: 74px;
+      font-size: 13px
+    }
+
+    .custom-words {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px
+    }
+
+    .custom-word {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-radius: 6px;
+      padding: 3px 6px 3px 9px;
+      font-size: 12px;
+    }
+
+    .custom-word .x {
+      cursor: pointer;
+      font-size: 14px;
+      line-height: 1;
+      opacity: .7
+    }
+
+    .custom-word .x:hover {
+      opacity: 1
+    }
+
+    .footnote {
+      text-align: center;
+      color: var(--text-3);
+      font-size: 11px;
+      margin-top: 24px
+    }
+
+    @media(max-width:760px) {
+      .grid {
+        grid-template-columns: 1fr
+      }
+
+      .ctrl-row {
+        gap: 14px
+      }
+
+      .wrap {
+        padding: 16px 12px 40px
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"
+          stroke-linejoin="round">
+          <rect x="4" y="10" width="16" height="11" rx="2" />
+          <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+          <path d="M9 15h6" />
+        </svg>
+      </div>
+      <div>
+        <h1>违禁词检测与打码工具</h1>
+        <div class="subtitle">小红书 · 抖音 · 电商等运营平台文案合规自查</div>
+      </div>
+    </header>
+
+    <!-- 词库选择 -->
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>选择检测词库<span class="hint">点击标签启用 / 停用</span></div>
+      <div class="cat-list" id="catList"></div>
+    </div>
+
+    <!-- 遮盖设置 -->
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>打码方式<span class="hint">星号 / 符号遮盖</span></div>
+      <div class="ctrl-row">
+        <div class="ctrl-group">
+          <span class="ctrl-label">遮盖样式</span>
+          <div class="style-opts" id="styleOpts"></div>
+        </div>
+        <div class="ctrl-group" id="symbolGroup" style="display:none">
+          <span class="ctrl-label">遮盖符号</span>
+          <input id="symbolInput" class="symbol-input" value="●" maxlength="4" />
+        </div>
+      </div>
+    </div>
+
+    <!-- 输入 / 结果 -->
+    <div class="grid">
+      <div class="card">
+        <div class="card-title"><span class="dot"></span>原文输入<span class="hint" id="charCount">0 字</span></div>
+        <textarea id="inputText" placeholder="粘贴需要检测的文案，例如：这是全网最低价，效果最好，加我微信详聊……"></textarea>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot"></span>打码结果<span class="hint" id="maskStatus">待检测</span></div>
+        <div class="result-box empty" id="resultBox">检测结果将在这里显示…</div>
+      </div>
+    </div>
+
+    <!-- 统计 + 命中 -->
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>检测报告</div>
+      <div class="stats">
+        <div class="stat danger">
+          <div class="num" id="statHits">0</div>
+          <div class="label">命中总次数</div>
+        </div>
+        <div class="stat">
+          <div class="num" id="statWords">0</div>
+          <div class="label">命中词种类</div>
+        </div>
+        <div class="stat">
+          <div class="num" id="statCats">0</div>
+          <div class="label">涉及风险类别</div>
+        </div>
+      </div>
+      <div class="hit-list" id="hitList"></div>
+      <div style="margin-top:14px" class="actions">
+        <button class="btn primary" id="copyBtn" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round">
+            <rect x="9" y="9" width="13" height="13" rx="2" />
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+          </svg>
+          复制打码结果
+        </button>
+        <button class="btn" id="clearBtn">清空</button>
+      </div>
+    </div>
+
+    <!-- 自定义词库 -->
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>自定义词库<span class="hint">每行一个词，自动保存到本地</span></div>
+      <div class="custom-area">
+        <textarea id="customInput" placeholder="输入你自己的违禁词，每行一个&#10;例如：内部渠道&#10;专属优惠"></textarea>
+      </div>
+      <div class="custom-words" id="customWords"></div>
+    </div>
+
+    <div class="footnote">词库仅供文案自查参考，实际审核以各平台规则为准 · 数据仅保存在本地浏览器</div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // ============ 内置违禁词库（分类） ============
+      const BUILTIN = [
+        {
+          name: "政治", color: "#f53f33", words: [
+            "习近平", "毛泽东", "邓小平", "江泽民", "胡锦涛", "习近平总书记", "中共中央总书记", "国家主席", 
+            "中央军委主席","中国共产党", "共产党", "中共", "中国共产党中央委员会", "中共中央", "中共中央政治局", 
+            "中共中央政治局常委", "全国人大常委会", "全国政协", "国务院总理", "国务院副总理", "全国人大代表", "全国政协委员",
+            "党中央", "中央委员会", "中央政治局", "中央政治局常委", "全国人民代表大会", "全国政协会议", "国务院", "国务院办公厅",
+          ]
+        },
+        {
+          name: "极限词 / 绝对化", color: "#f53f3f", words: [
+            "最", "第一", "顶级", "唯一", "全网首发", "国家级", "世界级", "终极", "极致", "完美",
+            "100%", "绝对", "永久", "万能", "销量第一", "全网最低", "最强", "最好", "最佳", "最新",
+            "最高", "最低", "最便宜", "首选", "独家", "独一无二", "绝无仅有", "史无前例", "无与伦比"
+          ]
+        },
+        {
+          name: "夸大功效 / 虚假宣传", color: "#ff7d00", words: [
+            "包治百病", "药到病除", "根治", "立竿见影", "彻底", "神奇", "特效", "无任何副作用",
+            "保证有效", "承诺无效退款", "一次见效", "永不反弹", "百分百有效", "快速见效"
+          ]
+        },
+        {
+          name: "导流 / 联系方式", color: "#722ed1", words: [
+            "微信", "加我", "私聊", "私信", "二维码", "扫码", "公众号", "V信", "薇信", "威信",
+            "加v", "联系方式", "电话", "QQ", "进群", "加群", "私信我", "加我微信"
+          ]
+        },
+        {
+          name: "金融投资违规", color: "#eb5b8f", words: [
+            "稳赚", "保本", "零风险", "高回报", "暴利", "躺赚", "日入过万", "月入过万", "投资回报", "无风险"
+          ]
+        },
+        {
+          name: "迷信 / 违规营销", color: "#86909c", words: [
+            "转运", "开光", "辟邪", "招财", "风水", "改运", "旺夫", "化煞", "镇宅"
+          ]
+        }
+      ];
+
+      // 遮盖样式
+      const STYLES = [
+        { id: "all", label: "全部星号", demo: "你好 → **" },
+        { id: "keepFirst", label: "保留首字", demo: "你好 → 好*" },
+        { id: "keepEnds", label: "保留首尾", demo: "你好啊 → 好*啊" },
+        { id: "symbol", label: "自定义符号", demo: "你好 → ●●" },
+        { id: "bracket", label: "标注替换", demo: "你好 → [已屏蔽]" }
+      ];
+
+      // ============ 状态 ============
+      let customWords = [];
+      let enabledCats = new Set(BUILTIN.map((_, i) => i)); // 默认全部启用
+      let maskStyle = "all";
+      let customSymbol = "●";
+      let lastMatches = [];
+      let lastMasked = "";
+
+      const $ = id => document.getElementById(id);
+
+      function loadCustom() {
+        try {
+          const raw = localStorage.getItem("xhs_masker_custom_words");
+          if (raw) {
+            const arr = JSON.parse(raw);
+            if (Array.isArray(arr)) customWords = arr.filter(w => typeof w === "string" && w.trim());
+          }
+        } catch (e) { }
+      }
+      function saveCustom() {
+        try { localStorage.setItem("xhs_masker_custom_words", JSON.stringify(customWords)); } catch (e) { }
+      }
+
+      // ============ 渲染词库标签 ============
+      function renderCats() {
+        const box = $("catList");
+        box.innerHTML = "";
+        BUILTIN.forEach((c, i) => {
+          const active = enabledCats.has(i);
+          const chip = document.createElement("label");
+          chip.className = "cat-chip" + (active ? " active" : "");
+          chip.innerHTML = `<input type="checkbox" ${active ? "checked" : ""}/>
+        <span style="width:8px;height:8px;border-radius:50%;background:${c.color};display:inline-block"></span>
+        <span>${c.name}</span><span class="cnt">${c.words.length}</span>`;
+          chip.querySelector("input").addEventListener("change", e => {
+            if (e.target.checked) enabledCats.add(i); else enabledCats.delete(i);
+            renderCats(); run();
+          });
+          box.appendChild(chip);
+        });
+      }
+
+      // ============ 渲染遮盖样式 ============
+      function renderStyles() {
+        const box = $("styleOpts");
+        box.innerHTML = "";
+        STYLES.forEach(s => {
+          const b = document.createElement("button");
+          b.className = "style-btn" + (maskStyle === s.id ? " active" : "");
+          b.innerHTML = `${s.label}<span class="style-preview"> ${s.demo}</span>`;
+          b.addEventListener("click", () => {
+            maskStyle = s.id;
+            $("symbolGroup").style.display = (s.id === "symbol") ? "block" : "none";
+            renderStyles(); run();
+          });
+          box.appendChild(b);
+        });
+        $("symbolGroup").style.display = (maskStyle === "symbol") ? "block" : "none";
+      }
+
+      // ============ 渲染自定义词 ============
+      function renderCustomWords() {
+        const box = $("customWords");
+        box.innerHTML = "";
+        if (!customWords.length) {
+          box.innerHTML = `<span style="color:var(--text-3);font-size:12px">暂无自定义词</span>`;
+          return;
+        }
+        customWords.forEach((w, i) => {
+          const tag = document.createElement("span");
+          tag.className = "custom-word";
+          tag.innerHTML = `<span>${escapeHtml(w)}</span><span class="x" title="删除">×</span>`;
+          tag.querySelector(".x").addEventListener("click", () => {
+            customWords.splice(i, 1); saveCustom(); renderCustomWords();
+            $("customInput").value = customWords.join("\n");
+            run();
+          });
+          box.appendChild(tag);
+        });
+      }
+
+      function escapeHtml(s) {
+        return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      }
+
+      // ============ 构建生效词表 ============
+      function buildWordList() {
+        const list = [];
+        BUILTIN.forEach((c, i) => {
+          if (!enabledCats.has(i)) return;
+          c.words.forEach(w => { if (w && w.trim()) list.push({ word: w.trim(), cat: c.name, color: c.color }); });
+        });
+        customWords.forEach(w => list.push({ word: w.trim(), cat: "自定义词", color: "#3370ff" }));
+        // 去重（同词保留先出现的），长词优先由检测阶段排序处理
+        const seen = new Set();
+        return list.filter(it => {
+          const k = it.word.toLowerCase();
+          if (seen.has(k)) return false;
+          seen.add(k); return true;
+        });
+      }
+
+      // ============ 检测 ============
+      function detect(text, list) {
+        const sorted = list.slice().sort((a, b) => b.word.length - a.word.length);
+        const occupied = new Uint8Array(text.length);
+        const matches = [];
+        for (const it of sorted) {
+          const w = it.word;
+          if (!w) continue;
+          let idx = text.toLowerCase().indexOf(w.toLowerCase());
+          while (idx !== -1) {
+            let overlap = false;
+            for (let p = idx; p < idx + w.length; p++) { if (occupied[p]) { overlap = true; break; } }
+            if (!overlap) {
+              for (let p = idx; p < idx + w.length; p++) occupied[p] = 1;
+              matches.push({ start: idx, end: idx + w.length, word: text.slice(idx, idx + w.length), cat: it.cat, color: it.color });
+            }
+            idx = text.toLowerCase().indexOf(w.toLowerCase(), idx + 1);
+          }
+        }
+        matches.sort((a, b) => a.start - b.start);
+        return matches;
+      }
+
+      // ============ 遮盖 ============
+      function maskWord(word) {
+        const len = word.length;
+        switch (maskStyle) {
+          case "all": return "*".repeat(len);
+          case "keepFirst": return word.charAt(0) + "*".repeat(Math.max(len - 1, 1));
+          case "keepEnds":
+            if (len <= 2) return "*".repeat(len);
+            return word.charAt(0) + "*".repeat(len - 2) + word.charAt(len - 1);
+          case "symbol": return (customSymbol || "●").repeat(len);
+          case "bracket": return "[已屏蔽]";
+          default: return "*".repeat(len);
+        }
+      }
+
+      function buildMasked(text, matches) {
+        let out = "", pos = 0;
+        for (const m of matches) {
+          out += text.slice(pos, m.start);
+          out += maskWord(text.slice(m.start, m.end));
+          pos = m.end;
+        }
+        out += text.slice(pos);
+        return out;
+      }
+
+      // ============ 主流程 ============
+      // 根据文字多少自动调整输入框/结果框高度，两者并排保持等高
+      function autoSize() {
+        const ta = $("inputText");
+        const rb = $("resultBox");
+        // 先折叠到最小高度，再按内容实际高度撑开
+        ta.style.height = "auto";
+        rb.style.height = "auto";
+        const MIN = 88;
+        const h = Math.max(ta.scrollHeight, rb.scrollHeight, MIN);
+        ta.style.height = h + "px";
+        rb.style.height = h + "px";
+      }
+
+      function compute() {
+        const text = $("inputText").value;
+        $("charCount").textContent = text.length + " 字";
+
+        if (!text.trim()) {
+          lastMatches = []; lastMasked = "";
+          $("resultBox").className = "result-box empty";
+          $("resultBox").textContent = "检测结果将在这里显示…";
+          $("statHits").textContent = "0";
+          $("statWords").textContent = "0";
+          $("statCats").textContent = "0";
+          $("hitList").innerHTML = `<span class="empty-tip">请输入文案开始检测</span>`;
+          $("maskStatus").textContent = "待检测";
+          $("copyBtn").disabled = true;
+          return;
+        }
+
+        const list = buildWordList();
+        const matches = detect(text, list);
+        lastMatches = matches;
+        lastMasked = buildMasked(text, matches);
+
+        // 结果框
+        const rb = $("resultBox");
+        if (matches.length === 0) {
+          rb.className = "result-box";
+          rb.textContent = text;
+          $("maskStatus").textContent = "✓ 未发现违禁词";
+          $("maskStatus").style.color = "var(--ok)";
+        } else {
+          rb.className = "result-box";
+          rb.textContent = lastMasked;
+          $("maskStatus").textContent = `已遮盖 ${matches.length} 处`;
+          $("maskStatus").style.color = "var(--danger)";
+        }
+
+        // 统计
+        $("statHits").textContent = matches.length;
+        const wordSet = new Set(); const catSet = new Set();
+        const agg = {}; // word -> {count, cat, color}
+        matches.forEach(m => {
+          wordSet.add(m.word.toLowerCase());
+          catSet.add(m.cat);
+          const k = m.word;
+          if (!agg[k]) agg[k] = { count: 0, cat: m.cat, color: m.color };
+          agg[k].count++;
+        });
+        $("statWords").textContent = wordSet.size;
+        $("statCats").textContent = catSet.size;
+
+        // 命中列表
+        const hl = $("hitList");
+        if (matches.length === 0) {
+          hl.innerHTML = `<span class="empty-tip">✓ 恭喜，未检测到违禁词</span>`;
+        } else {
+          hl.innerHTML = "";
+          Object.keys(agg).forEach(w => {
+            const a = agg[w];
+            const tag = document.createElement("span");
+            tag.className = "hit-tag";
+            tag.innerHTML = `<span class="w" style="color:${a.color}">${escapeHtml(w)}</span>
+          <span class="cat">${escapeHtml(a.cat)}</span>
+          <span class="times">×${a.count}</span>`;
+            hl.appendChild(tag);
+          });
+        }
+        $("copyBtn").disabled = false;
+      }
+
+      // 包装：每次内容变化后同步自动高度（含空输入分支）
+      function run() {
+        compute();
+        autoSize();
+      }
+
+      // ============ 事件绑定 ============
+      window.addEventListener("resize", autoSize);
+      $("inputText").addEventListener("input", run);
+      $("symbolInput").addEventListener("input", e => { customSymbol = e.target.value || "●"; run(); });
+
+      $("customInput").addEventListener("input", e => {
+        const words = e.target.value.split(/[\n,，;；]+/).map(w => w.trim()).filter(Boolean);
+        // 保留已有个数的位置：以当前输入框内容为准重建
+        customWords = words;
+        saveCustom(); renderCustomWords(); run();
+      });
+
+      $("clearBtn").addEventListener("click", () => {
+        $("inputText").value = ""; $("customInput").value = "";
+        customWords = []; saveCustom(); renderCustomWords(); run();
+        $("inputText").focus();
+      });
+
+      $("copyBtn").addEventListener("click", async () => {
+        if (!lastMasked) return;
+        try {
+          await navigator.clipboard.writeText(lastMasked);
+        } catch (e) {
+          const ta = document.createElement("textarea");
+          ta.value = lastMasked; document.body.appendChild(ta);
+          ta.select(); document.execCommand("copy"); document.body.removeChild(ta);
+        }
+        const btn = $("copyBtn");
+        const old = btn.innerHTML;
+        btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> 已复制`;
+        setTimeout(() => { btn.innerHTML = old; }, 1600);
+      });
+
+      // ============ 初始化 ============
+      loadCustom();
+      $("customInput").value = customWords.join("\n");
+      renderCats();
+      renderStyles();
+      renderCustomWords();
+      run();
+    })();
+  </script>
+</body>
+
+</html>
